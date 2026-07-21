@@ -1,4 +1,21 @@
 import React, { useState, useEffect } from 'react';
+import { 
+  db, 
+  isFirebaseConnected, 
+  auth, 
+  OperationType, 
+  handleFirestoreError 
+} from '../lib/firebase';
+import { 
+  collection, 
+  doc, 
+  setDoc, 
+  updateDoc, 
+  deleteDoc, 
+  onSnapshot, 
+  query, 
+  orderBy 
+} from 'firebase/firestore';
 import ClientProjectPipeline from './ClientProjectPipeline';
 import ClientPaymentFlow from './ClientPaymentFlow';
 import SecureWorkspace from './SecureWorkspace';
@@ -93,7 +110,11 @@ import {
   Lock,
   Cpu,
   ArrowRight,
-  ChevronLeft
+  ChevronLeft,
+  Play,
+  Pause,
+  ExternalLink,
+  Zap
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 
@@ -113,7 +134,7 @@ export default function Dashboards({ role, user, onLogout, onSwitchRole, onUpdat
   const [messages, setMessages] = useState<ChatMessage[]>(() => getSavedData('messages', INITIAL_MESSAGES));
   const [teamMembers, setTeamMembers] = useState<EnterpriseTeamMember[]>(() => getSavedData('team_members', INITIAL_TEAM_MEMBERS));
   const [earnings, setEarnings] = useState<number>(() => getSavedData('earnings', 14820));
-  const [notifications, setNotifications] = useState<AppNotification[]>(() => {
+  const [notifications, _setNotifications] = useState<AppNotification[]>(() => {
     try {
       const saved = localStorage.getItem('ai_marketplace_notifications');
       if (saved) return JSON.parse(saved);
@@ -153,6 +174,58 @@ export default function Dashboards({ role, user, onLogout, onSwitchRole, onUpdat
       }
     ];
   });
+
+  const [toasts, setToasts] = useState<AppNotification[]>([]);
+  const removeToast = (id: string) => {
+    setToasts((prev) => prev.filter((t) => t.id !== id));
+  };
+
+  const setNotifications: React.Dispatch<React.SetStateAction<AppNotification[]>> = (value) => {
+    _setNotifications((prev) => {
+      const next = typeof value === 'function' ? (value as Function)(prev) : value;
+      
+      const added = next.filter((n: AppNotification) => !prev.some((p: AppNotification) => p.id === n.id));
+      const deleted = prev.filter((p: AppNotification) => !next.some((n: AppNotification) => n.id === p.id));
+      const updated = next.filter((n: AppNotification) => {
+        const matched = prev.find((p: AppNotification) => p.id === n.id);
+        return matched && matched.isRead !== n.isRead;
+      });
+
+      if (added.length > 0) {
+        setToasts((tPrev) => [...added, ...tPrev].slice(0, 3));
+      }
+
+      if (isFirebaseConnected && db && auth?.currentUser) {
+        const userId = auth.currentUser.uid;
+        
+        added.forEach(async (n: AppNotification) => {
+          try {
+            await setDoc(doc(db, 'users', userId, 'notifications', n.id), n);
+          } catch (err) {
+            handleFirestoreError(err, OperationType.WRITE, `users/${userId}/notifications/${n.id}`);
+          }
+        });
+        
+        deleted.forEach(async (p: AppNotification) => {
+          try {
+            await deleteDoc(doc(db, 'users', userId, 'notifications', p.id));
+          } catch (err) {
+            handleFirestoreError(err, OperationType.DELETE, `users/${userId}/notifications/${p.id}`);
+          }
+        });
+        
+        updated.forEach(async (n: AppNotification) => {
+          try {
+            await updateDoc(doc(db, 'users', userId, 'notifications', n.id), { isRead: n.isRead });
+          } catch (err) {
+            handleFirestoreError(err, OperationType.UPDATE, `users/${userId}/notifications/${n.id}`);
+          }
+        });
+      }
+
+      return next;
+    });
+  };
 
   // --- UI Navigation ---
   // Default tabs per role
@@ -230,6 +303,186 @@ export default function Dashboards({ role, user, onLogout, onSwitchRole, onUpdat
       }
     }
   };
+
+  // --- Real-time Alerts Simulator State ---
+  const [isSimEnabled, setIsSimEnabled] = useState<boolean>(() => {
+    const saved = localStorage.getItem('realtime_telemetry_sim_enabled');
+    return saved ? saved === 'true' : true; // Enabled by default for rich telemetry testing!
+  });
+  const [simInterval, setSimInterval] = useState<number>(() => {
+    const saved = localStorage.getItem('realtime_telemetry_sim_interval');
+    return saved ? Number(saved) : 25000; // 25s default
+  });
+
+  // Track simulation settings changes in local storage
+  useEffect(() => {
+    localStorage.setItem('realtime_telemetry_sim_enabled', String(isSimEnabled));
+  }, [isSimEnabled]);
+
+  useEffect(() => {
+    localStorage.setItem('realtime_telemetry_sim_interval', String(simInterval));
+  }, [simInterval]);
+
+  // --- Sync Profile and Notifications to Firestore (if connected) ---
+  useEffect(() => {
+    if (!isFirebaseConnected || !db || !auth) return;
+    
+    // Listen for auth state changes to start listeners
+    const unsubscribeAuth = auth.onAuthStateChanged((firebaseUser) => {
+      if (!firebaseUser) return;
+      
+      const userId = firebaseUser.uid;
+      const userPath = `users/${userId}`;
+      const notificationsPath = `users/${userId}/notifications`;
+      
+      // 1. Sync User Profile to Firestore on change
+      try {
+        setDoc(doc(db, 'users', userId), {
+          name: user.name || firebaseUser.displayName || 'Google User',
+          email: user.email || firebaseUser.email || '',
+          phone: user.phone || '',
+          role: role,
+          isVerified: user.isVerified,
+          kycStatus: user.kycStatus,
+          expertBadges: user.expertBadges || []
+        }, { merge: true }).catch((err) => {
+          handleFirestoreError(err, OperationType.WRITE, userPath);
+        });
+      } catch (err) {
+        console.error('Failed to sync profile to Firestore:', err);
+      }
+      
+      // 2. Real-time notifications synchronization
+      const q = query(
+        collection(db, 'users', userId, 'notifications'),
+        orderBy('timestamp', 'desc')
+      );
+      
+      const unsubscribeNotifications = onSnapshot(q, (snapshot) => {
+        const firestoreNotifs: AppNotification[] = [];
+        snapshot.forEach((doc) => {
+          firestoreNotifs.push(doc.data() as AppNotification);
+        });
+        
+        // Prevent infinite loops by checking if local state differs
+        if (firestoreNotifs.length > 0) {
+          const matched = firestoreNotifs.length === notifications.length &&
+            firestoreNotifs.every((n, i) => n.id === notifications[i]?.id && n.isRead === notifications[i]?.isRead);
+          if (!matched) {
+            _setNotifications(firestoreNotifs);
+          }
+        }
+      }, (err) => {
+        handleFirestoreError(err, OperationType.LIST, notificationsPath);
+      });
+      
+      return () => {
+        unsubscribeNotifications();
+      };
+    });
+    
+    return () => {
+      unsubscribeAuth();
+    };
+  }, [user, role]);
+
+  // --- BACKGROUND SIMULATOR FOR REAL-TIME TELEMETRY DISPATCHES ---
+  useEffect(() => {
+    if (!isSimEnabled) return;
+
+    const intervalId = setInterval(() => {
+      const eventTypes = ['invitation', 'message', 'milestone'];
+      const randomType = eventTypes[Math.floor(Math.random() * eventTypes.length)];
+      
+      let newNotif: AppNotification;
+      const id = `sim-telemetry-${Date.now()}`;
+      const timestamp = new Date().toISOString();
+
+      if (randomType === 'invitation') {
+        const randomInvites = [
+          {
+            title: '🤖 Project Invitation: LLM Swarm Router',
+            message: 'Autonomous Systems Corp invited you to apply for "Agentic Router Configuration". Est. Budget: $15,000.',
+            linkTab: 'browse',
+            meta: { jobId: 'job-1' }
+          },
+          {
+            title: '🧬 Invitation: Hybrid Retriever (RAG)',
+            message: 'BioSynthetix Labs invited you to bid on "Custom Vector Embeddings Chunking". Rate: $110/hr.',
+            linkTab: 'browse',
+            meta: { jobId: 'job-2' }
+          }
+        ];
+        const pick = randomInvites[Math.floor(Math.random() * randomInvites.length)];
+        newNotif = {
+          id,
+          type: 'invitation',
+          title: pick.title,
+          message: pick.message,
+          timestamp,
+          isRead: false,
+          linkTab: pick.linkTab,
+          meta: pick.meta
+        };
+      } else if (randomType === 'message') {
+        const randomMessages = [
+          {
+            sender: 'Sarah Jenkins (NextFlow)',
+            message: '"Specialist, our testing pipeline has passed validation checks. Let\'s schedule final release call."',
+            linkTab: 'workspace-chat',
+            meta: { channelId: 'room-job-1' }
+          },
+          {
+            sender: 'Alex Chen (LexisAI)',
+            message: '"The model checkpoint load looks highly performant. Can you push the weights tonight?"',
+            linkTab: 'workspace-chat',
+            meta: { channelId: 'room-job-1' }
+          }
+        ];
+        const pick = randomMessages[Math.floor(Math.random() * randomMessages.length)];
+        newNotif = {
+          id,
+          type: 'message',
+          title: `💬 New Message: ${pick.sender}`,
+          message: pick.message,
+          timestamp,
+          isRead: false,
+          linkTab: pick.linkTab,
+          meta: pick.meta
+        };
+      } else {
+        const randomMilestones = [
+          {
+            title: '💸 Escrow Milestone Approved ($5,500)',
+            message: 'Milestone 2: "Assemble & Train Decoder Pipeline" has been approved. Funds released to your wallet!',
+            linkTab: 'escrow-payouts',
+            meta: { contractId: 'contract-1' }
+          },
+          {
+            title: '🎯 Proposal Shortlisted',
+            message: 'Your bid proposal for "Kubernetes MLOps Setup" was elevated to "Shortlisted" by AlphaCorp.',
+            linkTab: 'my-applications',
+            meta: {}
+          }
+        ];
+        const pick = randomMilestones[Math.floor(Math.random() * randomMilestones.length)];
+        newNotif = {
+          id,
+          type: 'milestone',
+          title: pick.title,
+          message: pick.message,
+          timestamp,
+          isRead: false,
+          linkTab: pick.linkTab,
+          meta: pick.meta
+        };
+      }
+
+      setNotifications((prev) => [newNotif, ...prev]);
+    }, simInterval);
+
+    return () => clearInterval(intervalId);
+  }, [isSimEnabled, simInterval]);
 
   // --- Sync storage changes ---
   useEffect(() => { saveData('jobs', jobs); }, [jobs]);
@@ -514,6 +767,20 @@ export default function Dashboards({ role, user, onLogout, onSwitchRole, onUpdat
     };
 
     setMessages((prev) => [...prev, systemGreeting]);
+
+    // 5. Dispatch real-time notification to the freelancer
+    const hireNotification: AppNotification = {
+      id: `hire-notif-${Date.now()}`,
+      type: 'milestone',
+      title: '🎯 Bid Proposal Accepted!',
+      message: `Congratulations! ${user.name || 'Hiring Manager'} accepted your bid and hired you for "${app.jobTitle}".`,
+      timestamp: new Date().toISOString(),
+      isRead: false,
+      linkTab: 'active-contracts',
+      meta: { contractId: newContract.id }
+    };
+    setNotifications((prev) => [hireNotification, ...prev]);
+
     setActiveTab('active-contracts');
   };
 
@@ -539,6 +806,20 @@ export default function Dashboards({ role, user, onLogout, onSwitchRole, onUpdat
     if (targetContract && targetContract.freelancerId === 'free-me') {
       setEarnings((prev) => prev + amount);
     }
+
+    // Dispatch real-time notification
+    const milestoneMatch = targetContract?.milestones.find((m) => m.id === milestoneId);
+    const releaseNotification: AppNotification = {
+      id: `release-notif-${Date.now()}`,
+      type: 'milestone',
+      title: '💸 Escrow Milestone Released!',
+      message: `The client released $${amount.toLocaleString()} for milestone "${milestoneMatch?.title || 'Deliverable Completion'}".`,
+      timestamp: new Date().toISOString(),
+      isRead: false,
+      linkTab: 'escrow-payouts',
+      meta: { contractId }
+    };
+    setNotifications((prev) => [releaseNotification, ...prev]);
   };
 
   const handleConfirmDelivery = (contractId: string, milestoneId: string, details: string) => {
@@ -1235,7 +1516,64 @@ export default function Dashboards({ role, user, onLogout, onSwitchRole, onUpdat
       </aside>
 
       {/* Main Panel Content Window */}
-      <main className="flex-1 overflow-y-auto w-full flex flex-col bg-[#050505]" id="workspace-main">
+      <main className="flex-1 overflow-y-auto w-full flex flex-col bg-[#050505] relative" id="workspace-main">
+        {/* Real-time Toast Overlay Container */}
+        <div className="fixed top-24 right-6 z-50 space-y-3 max-w-sm w-full pointer-events-none" id="realtime-toast-container">
+          <AnimatePresence>
+            {toasts.map((t) => (
+              <motion.div
+                key={t.id}
+                initial={{ opacity: 0, x: 100, scale: 0.9 }}
+                animate={{ opacity: 1, x: 0, scale: 1 }}
+                exit={{ opacity: 0, x: 100, scale: 0.9, transition: { duration: 0.15 } }}
+                transition={{ type: 'spring', damping: 20, stiffness: 300 }}
+                className="bg-black/95 backdrop-blur-md border border-neon-green/40 hover:border-neon-green text-white p-4 shadow-[0_0_20px_rgba(57,255,20,0.15)] flex gap-3 relative pointer-events-auto cursor-pointer select-none rounded-none overflow-hidden"
+                onClick={() => {
+                  if (t.linkTab) {
+                    handleNavigateTab(t.linkTab, t.meta);
+                  }
+                  removeToast(t.id);
+                }}
+              >
+                {/* Green highlight bar */}
+                <div className="absolute top-0 left-0 w-1 h-full bg-neon-green"></div>
+                
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[8px] font-mono font-black tracking-widest text-neon-green uppercase inline-block">
+                      ⚡ {t.type.toUpperCase()}_ALERT
+                    </span>
+                    <span className="text-[8px] font-mono text-white/30 uppercase">
+                      JUST NOW
+                    </span>
+                  </div>
+                  <h4 className="text-xs font-bold uppercase tracking-tight text-white mt-1 truncate">
+                    {t.title}
+                  </h4>
+                  <p className="text-[10px] text-white/60 font-mono mt-1 leading-relaxed">
+                    {t.message}
+                  </p>
+                  {t.linkTab && (
+                    <span className="text-[8.5px] font-mono text-neon-green font-bold uppercase mt-2 inline-flex items-center gap-1 hover:underline">
+                      VIEW PORTAL <ExternalLink className="w-2.5 h-2.5" />
+                    </span>
+                  )}
+                </div>
+                
+                <button
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    removeToast(t.id);
+                  }}
+                  className="text-white/40 hover:text-white transition text-sm font-bold font-mono self-start"
+                >
+                  ×
+                </button>
+              </motion.div>
+            ))}
+          </AnimatePresence>
+        </div>
+
         {/* Persistent Top Navigation Bar containing breadcrumbs and notification center */}
         <div className="w-full bg-black border-b border-white/10 px-6 md:px-8 py-4 flex items-center justify-between sticky top-0 z-30" id="workspace-topbar">
           <div className="flex items-center gap-2">
@@ -1878,13 +2216,180 @@ export default function Dashboards({ role, user, onLogout, onSwitchRole, onUpdat
         )}
 
         {activeTab === 'dashboard' && (
-          <FreelancerDashboard
-            user={user}
-            contracts={contracts}
-            earnings={earnings}
-            onNavigateTab={handleNavigateTab}
-            onToggleAiChat={() => setIsAiChatSidebarOpen(true)}
-          />
+          <div className="space-y-6">
+            <FreelancerDashboard
+              user={user}
+              contracts={contracts}
+              earnings={earnings}
+              onNavigateTab={handleNavigateTab}
+              onToggleAiChat={() => setIsAiChatSidebarOpen(true)}
+            />
+
+            {/* Premium Cyber Telemetry / Real-time Notification Controller */}
+            <div className="bg-black/95 border-2 border-white/10 hover:border-neon-green/30 p-6 md:p-8 rounded-[24px] transition-all duration-300 relative overflow-hidden" id="telemetry-sim-panel">
+              {/* Corner Cyber-Brackets Deco */}
+              <div className="absolute top-0 left-0 w-3 h-3 border-t-2 border-l-2 border-white/20"></div>
+              <div className="absolute top-0 right-0 w-3 h-3 border-t-2 border-r-2 border-white/20"></div>
+              <div className="absolute bottom-0 left-0 w-3 h-3 border-b-2 border-l-2 border-white/20"></div>
+              <div className="absolute bottom-0 right-0 w-3 h-3 border-b-2 border-r-2 border-white/20"></div>
+
+              <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6 pb-4 border-b border-white/10">
+                <div>
+                  <span className="text-[9px] font-mono font-bold tracking-widest text-neon-green bg-neon-green/10 border border-neon-green/30 px-3 py-1 rounded-full uppercase inline-flex items-center gap-1.5">
+                    <span className={`w-1.5 h-1.5 rounded-full ${isSimEnabled ? 'bg-neon-green animate-ping' : 'bg-white/40'}`}></span>
+                    Telemetry Stream Status // {isSimEnabled ? 'ACTIVE_DISPATCH' : 'SUSPENDED'}
+                  </span>
+                  <h3 className="text-sm font-black text-white uppercase tracking-tight mt-3 flex items-center gap-2">
+                    <Zap className="w-4 h-4 text-neon-green animate-pulse" /> REAL-TIME NOTIFICATION SIMULATION ENGINE
+                  </h3>
+                  <p className="text-[10px] text-white/50 font-mono mt-1">
+                    Evaluates the system's real-time responsive notification chimes, alert logs, and on-screen slide-in toasts.
+                  </p>
+                </div>
+
+                <div className="flex items-center gap-3 shrink-0">
+                  <button
+                    onClick={() => setIsSimEnabled(!isSimEnabled)}
+                    className={`py-2 px-4 rounded-[14px] text-[10px] font-mono font-bold uppercase tracking-wider transition-all duration-300 flex items-center gap-1.5 cursor-pointer border ${
+                      isSimEnabled 
+                        ? 'bg-rose-950/20 hover:bg-rose-900/40 text-rose-400 border-rose-500/30' 
+                        : 'bg-neon-green hover:bg-emerald-400 text-black border-neon-green hover:glow-green'
+                    }`}
+                  >
+                    {isSimEnabled ? (
+                      <>
+                        <Pause className="w-3.5 h-3.5" /> STOP STREAM
+                      </>
+                    ) : (
+                      <>
+                        <Play className="w-3.5 h-3.5" /> START STREAM
+                      </>
+                    )}
+                  </button>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                {/* Column 1: Speed Interval Selection */}
+                <div className="space-y-3">
+                  <span className="block text-[9px] font-mono tracking-widest text-white/40 uppercase font-black">
+                    ⏱️ STREAM DISPATCH INTERVAL
+                  </span>
+                  <div className="flex flex-col gap-1.5">
+                    {[
+                      { label: 'FAST (10s)', value: 10000 },
+                      { label: 'MEDIUM (25s)', value: 25000 },
+                      { label: 'REALISTIC (60s)', value: 60000 }
+                    ].map((opt) => (
+                      <button
+                        key={opt.value}
+                        onClick={() => setSimInterval(opt.value)}
+                        className={`w-full py-2 px-3 rounded-none text-[9px] font-mono font-bold uppercase tracking-wider text-left border transition-all duration-200 ${
+                          simInterval === opt.value
+                            ? 'bg-neon-green/10 border-neon-green text-neon-green font-black'
+                            : 'bg-white/[0.02] border-white/10 hover:border-white/30 text-white/60 hover:text-white'
+                        }`}
+                      >
+                        {opt.label} {simInterval === opt.value && '✔'}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Column 2: Immediate Manual Dispatches */}
+                <div className="space-y-3">
+                  <span className="block text-[9px] font-mono tracking-widest text-white/40 uppercase font-black">
+                    ⚡ IMMEDIATE FORCE DISPATCH
+                  </span>
+                  <div className="grid grid-cols-1 gap-2">
+                    <button
+                      onClick={() => {
+                        const notif: AppNotification = {
+                          id: `manual-invite-${Date.now()}`,
+                          type: 'invitation',
+                          title: '🤖 Neural Swarm Project Invite',
+                          message: 'NextFlow AI invited you to bid on "Triton Kernels Execution & Routing Layout". Est. Budget: $22,000.',
+                          timestamp: new Date().toISOString(),
+                          isRead: false,
+                          linkTab: 'browse',
+                          meta: { jobId: 'job-1' }
+                        };
+                        setNotifications((prev) => [notif, ...prev]);
+                      }}
+                      className="py-2 px-3 bg-white/[0.03] hover:bg-neon-green hover:text-black text-white/80 border border-white/10 hover:border-neon-green transition text-left font-mono text-[9px] font-bold uppercase tracking-wider flex justify-between items-center"
+                    >
+                      <span>+ Project Invitation</span>
+                      <Briefcase className="w-3.5 h-3.5" />
+                    </button>
+
+                    <button
+                      onClick={() => {
+                        const notif: AppNotification = {
+                          id: `manual-msg-${Date.now()}`,
+                          type: 'message',
+                          title: '💬 New Message: Marcus Vance',
+                          message: '"Our telemetry endpoints are running fully validated. Please issue escrow milestone release."',
+                          timestamp: new Date().toISOString(),
+                          isRead: false,
+                          linkTab: 'workspace-chat',
+                          meta: { channelId: 'room-job-1' }
+                        };
+                        setNotifications((prev) => [notif, ...prev]);
+                      }}
+                      className="py-2 px-3 bg-white/[0.03] hover:bg-neon-green hover:text-black text-white/80 border border-white/10 hover:border-neon-green transition text-left font-mono text-[9px] font-bold uppercase tracking-wider flex justify-between items-center"
+                    >
+                      <span>+ Chat Message</span>
+                      <MessageSquare className="w-3.5 h-3.5" />
+                    </button>
+
+                    <button
+                      onClick={() => {
+                        const notif: AppNotification = {
+                          id: `manual-milestone-${Date.now()}`,
+                          type: 'milestone',
+                          title: '💸 Escrow Payment Approved',
+                          message: 'Milestone 2: "Assemble & Train Decoder Pipeline" ($6,500) has been approved. Funds released to wallet.',
+                          timestamp: new Date().toISOString(),
+                          isRead: false,
+                          linkTab: 'escrow-payouts',
+                          meta: {}
+                        };
+                        setNotifications((prev) => [notif, ...prev]);
+                      }}
+                      className="py-2 px-3 bg-white/[0.03] hover:bg-neon-green hover:text-black text-white/80 border border-white/10 hover:border-neon-green transition text-left font-mono text-[9px] font-bold uppercase tracking-wider flex justify-between items-center"
+                    >
+                      <span>+ Milestone Approval</span>
+                      <Layers className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                </div>
+
+                {/* Column 3: Live Telemetry Audit logs */}
+                <div className="space-y-3">
+                  <span className="block text-[9px] font-mono tracking-widest text-white/40 uppercase font-black">
+                    📊 LIVE TELEMETRY AUDIT LEDGER
+                  </span>
+                  <div className="h-[96px] overflow-y-auto bg-[#030303] border border-white/10 p-3 font-mono text-[8.5px] text-white/50 space-y-2">
+                    {notifications.slice(0, 5).map((n) => (
+                      <div key={n.id} className="flex justify-between items-start gap-1 border-b border-white/5 pb-1">
+                        <span className="truncate pr-1">
+                          <strong className="text-neon-green">[{n.type.toUpperCase()}]</strong> {n.title}
+                        </span>
+                        <span className="shrink-0 text-white/30 text-[7px]">
+                          {new Date(n.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })}
+                        </span>
+                      </div>
+                    ))}
+                    {notifications.length === 0 && (
+                      <div className="text-center text-white/20 py-6 uppercase text-[8px] tracking-wider">
+                        No telemetry logs recorded.
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
         )}
 
         {activeTab === 'resume' && (
@@ -1919,7 +2424,12 @@ export default function Dashboards({ role, user, onLogout, onSwitchRole, onUpdat
         )}
 
         {activeTab === 'earnings' && (
-          <FreelancerEarnings />
+          <FreelancerEarnings 
+            contracts={contracts}
+            applications={applications}
+            user={user}
+            onNavigateTab={handleNavigateTab}
+          />
         )}
 
         {activeTab === 'wallet' && (

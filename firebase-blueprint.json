@@ -1,0 +1,45 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "User account information and active role on the platform.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "maxLength": 100 },
+        "email": { "type": "string", "maxLength": 100 },
+        "phone": { "type": "string", "maxLength": 20 },
+        "role": { "type": "string", "enum": ["freelancer", "client", "company", "admin"] },
+        "isVerified": { "type": "boolean" },
+        "kycStatus": { "type": "string", "enum": ["unverified", "verified", "pending"] },
+        "expertBadges": { "type": "array" }
+      },
+      "required": ["email"]
+    },
+    "AppNotification": {
+      "title": "AppNotification",
+      "description": "Real-time telemetry and project update notification.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "type": { "type": "string", "enum": ["invitation", "message", "milestone"] },
+        "title": { "type": "string", "maxLength": 150 },
+        "message": { "type": "string", "maxLength": 1000 },
+        "timestamp": { "type": "string", "format": "date-time" },
+        "isRead": { "type": "boolean" },
+        "linkTab": { "type": "string", "maxLength": 100 },
+        "meta": { "type": "object" }
+      },
+      "required": ["id", "type", "title", "message", "timestamp", "isRead"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "UserProfile",
+      "description": "User profiles"
+    },
+    "/users/{userId}/notifications/{notificationId}": {
+      "schema": "AppNotification",
+      "description": "User specific real-time notifications and alerts"
+    }
+  }
+}

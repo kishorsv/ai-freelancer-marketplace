@@ -1,0 +1,69 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // Global safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Global Helpers
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    // Validations
+    function isValidUserProfile(data) {
+      return data.keys().hasAll(['email']) 
+        && data.email is string && data.email.size() <= 100
+        && (!data.keys().hasAny(['name']) || (data.name is string && data.name.size() <= 100))
+        && (!data.keys().hasAny(['phone']) || (data.phone is string && data.phone.size() <= 20))
+        && (!data.keys().hasAny(['role']) || (data.role == 'freelancer' || data.role == 'client' || data.role == 'company' || data.role == 'admin'))
+        && (!data.keys().hasAny(['isVerified']) || data.isVerified is bool)
+        && (!data.keys().hasAny(['kycStatus']) || (data.kycStatus == 'unverified' || data.kycStatus == 'verified' || data.kycStatus == 'pending'))
+        && (!data.keys().hasAny(['expertBadges']) || data.expertBadges is list);
+    }
+
+    function isValidAppNotification(data) {
+      return data.keys().hasAll(['id', 'type', 'title', 'message', 'timestamp', 'isRead'])
+        && data.id is string && data.id.size() <= 128
+        && (data.type == 'invitation' || data.type == 'message' || data.type == 'milestone')
+        && data.title is string && data.title.size() <= 150
+        && data.message is string && data.message.size() <= 1000
+        && data.timestamp is string
+        && data.isRead is bool
+        && (!data.keys().hasAny(['linkTab']) || (data.linkTab is string && data.linkTab.size() <= 100))
+        && (!data.keys().hasAny(['meta']) || data.meta is map);
+    }
+
+    // Collection: /users/{userId}
+    match /users/{userId} {
+      allow get: if isOwner(userId);
+      allow create: if isOwner(userId) && isValidUserProfile(request.resource.data);
+      allow update: if isOwner(userId) && isValidUserProfile(request.resource.data)
+        && request.resource.data.email == resource.data.email; // Email is immutable
+      allow delete: if false;
+      
+      // Collection: /users/{userId}/notifications/{notificationId}
+      match /notifications/{notificationId} {
+        allow get: if isOwner(userId) && isValidId(notificationId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(notificationId) && isValidAppNotification(request.resource.data);
+        allow update: if isOwner(userId) && isValidId(notificationId) && isValidAppNotification(request.resource.data)
+          && (
+            // Action: Mark Read/Unread
+            request.resource.data.diff(resource.data).affectedKeys().hasOnly(['isRead'])
+          );
+        allow delete: if isOwner(userId) && isValidId(notificationId);
+      }
+    }
+  }
+}
