@@ -47,6 +47,7 @@ import {
 import { collection, addDoc, getDocs, query, orderBy, limit } from 'firebase/firestore';
 import { db } from '../lib/firebase';
 import SharedWhiteboard from './SharedWhiteboard';
+import QuickRepliesTool from './QuickRepliesTool';
 
 interface Message {
   id: string;
@@ -230,16 +231,17 @@ export default function SecureWorkspace({ user }: { user: { name: string; email:
     return 'AES-GCM::' + btoa(text).substring(0, 32) + '==';
   };
 
-  const handleSendMessage = () => {
-    if (!inputMessage.trim()) return;
+  const handleSendMessage = (textOverride?: string) => {
+    const textToSend = (textOverride !== undefined ? textOverride : inputMessage).trim();
+    if (!textToSend) return;
     
     const newMsg: Message = {
       id: Date.now().toString(),
       sender: 'me',
-      text: inputMessage,
+      text: textToSend,
       timestamp: new Date().toTimeString().split(' ')[0],
       encrypted: e2eeEnabled,
-      cipherText: e2eeEnabled ? runEncrypt(inputMessage) : undefined
+      cipherText: e2eeEnabled ? runEncrypt(textToSend) : undefined
     };
 
     setMessages((prev) => [...prev, newMsg]);
@@ -722,22 +724,32 @@ export default function SecureWorkspace({ user }: { user: { name: string; email:
                 </div>
 
                 {/* Input block */}
-                <div className="p-4 border-t border-white/10 bg-black flex gap-2">
-                  <input
-                    type="text"
-                    value={inputMessage}
-                    onChange={(e) => setInputMessage(e.target.value)}
-                    onKeyDown={(e) => e.key === 'Enter' && handleSendMessage()}
-                    placeholder={e2eeEnabled ? "Enter message payload (will be dynamically ciphered with AES-256)..." : "Enter plain message..."}
-                    className="flex-1 bg-[#050505] border border-white/10 focus:border-neon-green rounded-none px-3.5 py-2.5 text-xs text-white outline-none font-mono"
-                  />
-                  <button
-                    onClick={handleSendMessage}
-                    className="bg-neon-green hover:bg-emerald-400 text-black px-4 font-black text-xs uppercase tracking-wider flex items-center gap-1.5 rounded-none transition"
-                  >
-                    <Send className="w-3.5 h-3.5" />
-                    Transmit
-                  </button>
+                <div className="p-3 border-t border-white/10 bg-black flex flex-col gap-2">
+                  <div className="flex justify-between items-center px-1">
+                    <span className="text-[9px] font-mono text-white/30 uppercase">QUICK COMMUNICATION TEMPLATES</span>
+                    <QuickRepliesTool
+                      onSelectTemplate={(text) => setInputMessage(text)}
+                      onDirectSend={(text) => handleSendMessage(text)}
+                      clientNameHint="Alex Chen"
+                    />
+                  </div>
+                  <div className="flex gap-2">
+                    <input
+                      type="text"
+                      value={inputMessage}
+                      onChange={(e) => setInputMessage(e.target.value)}
+                      onKeyDown={(e) => e.key === 'Enter' && handleSendMessage()}
+                      placeholder={e2eeEnabled ? "Enter message payload (will be dynamically ciphered with AES-256)..." : "Enter plain message..."}
+                      className="flex-1 bg-[#050505] border border-white/10 focus:border-neon-green rounded-none px-3.5 py-2.5 text-xs text-white outline-none font-mono"
+                    />
+                    <button
+                      onClick={() => handleSendMessage()}
+                      className="bg-neon-green hover:bg-emerald-400 text-black px-4 font-black text-xs uppercase tracking-wider flex items-center gap-1.5 rounded-none transition cursor-pointer"
+                    >
+                      <Send className="w-3.5 h-3.5" />
+                      Transmit
+                    </button>
+                  </div>
                 </div>
               </motion.div>
             )}

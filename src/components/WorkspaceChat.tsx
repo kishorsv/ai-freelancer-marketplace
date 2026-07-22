@@ -19,6 +19,7 @@ import {
   Lock
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
+import QuickRepliesTool from './QuickRepliesTool';
 
 interface WorkspaceChatProps {
   user: UserProfile;
@@ -211,13 +212,17 @@ export default function WorkspaceChat({ user, role, jobs, initialActiveRoomId }:
   // 4. Send message payload
   const handleSendMessage = (e?: React.FormEvent) => {
     if (e) e.preventDefault();
-    if (!inputText.trim() || !wsRef.current || connectionStatus !== 'connected') return;
+    dispatchDirectMessage(inputText);
+  };
+
+  const dispatchDirectMessage = (text: string) => {
+    if (!text.trim() || !wsRef.current || connectionStatus !== 'connected') return;
 
     const payload = {
       type: 'send_message',
       payload: {
         roomId: activeRoomId,
-        content: inputText.trim()
+        content: text.trim()
       }
     };
 
@@ -226,15 +231,7 @@ export default function WorkspaceChat({ user, role, jobs, initialActiveRoomId }:
   };
 
   const handleSendQuickPrompt = (prompt: string) => {
-    if (!wsRef.current || connectionStatus !== 'connected') return;
-    const payload = {
-      type: 'send_message',
-      payload: {
-        roomId: activeRoomId,
-        content: prompt
-      }
-    };
-    wsRef.current.send(JSON.stringify(payload));
+    dispatchDirectMessage(prompt);
   };
 
   const currentRoomObj = rooms.find(r => r.id === activeRoomId);
@@ -466,22 +463,32 @@ export default function WorkspaceChat({ user, role, jobs, initialActiveRoomId }:
           <div ref={messagesEndRef} />
         </div>
 
-        {/* Dynamic prompt shortcuts drawer */}
-        <div className="bg-[#050505] border-t border-white/10 px-6 py-2.5 shrink-0">
-          <span className="text-[8px] font-mono font-bold tracking-widest text-white/30 uppercase block mb-1.5 select-none">
-            TECHNICAL DIALOG SHORTCUTS
-          </span>
-          <div className="flex gap-2 overflow-x-auto no-scrollbar py-0.5">
-            {QUICK_PROMPTS.map((prompt, i) => (
-              <button
-                key={i}
-                onClick={() => handleSendQuickPrompt(prompt)}
-                disabled={connectionStatus !== 'connected'}
-                className="bg-black hover:bg-white/5 border border-white/10 hover:border-white/25 text-white/50 hover:text-white px-3 py-1.5 text-[9px] font-mono uppercase tracking-tight shrink-0 transition rounded-none select-none disabled:opacity-40 disabled:cursor-not-allowed"
-              >
-                {prompt.length > 40 ? prompt.substring(0, 40) + '...' : prompt}
-              </button>
-            ))}
+        {/* Dynamic prompt shortcuts & Quick Replies tool drawer */}
+        <div className="bg-[#050505] border-t border-white/10 px-6 py-2.5 shrink-0 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+          <div className="flex-1 overflow-x-auto no-scrollbar w-full">
+            <div className="flex items-center gap-2">
+              <span className="text-[8px] font-mono font-bold tracking-widest text-white/30 uppercase shrink-0 select-none">
+                SHORTCUTS:
+              </span>
+              {QUICK_PROMPTS.map((prompt, i) => (
+                <button
+                  key={i}
+                  onClick={() => handleSendQuickPrompt(prompt)}
+                  disabled={connectionStatus !== 'connected'}
+                  className="bg-black hover:bg-white/5 border border-white/10 hover:border-white/25 text-white/50 hover:text-white px-3 py-1.5 text-[9px] font-mono uppercase tracking-tight shrink-0 transition rounded-none select-none disabled:opacity-40 disabled:cursor-not-allowed"
+                >
+                  {prompt.length > 35 ? prompt.substring(0, 35) + '...' : prompt}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="shrink-0">
+            <QuickRepliesTool
+              onSelectTemplate={(formatted) => setInputText(formatted)}
+              onDirectSend={(formatted) => dispatchDirectMessage(formatted)}
+              clientNameHint={user?.name || 'Client'}
+            />
           </div>
         </div>
 

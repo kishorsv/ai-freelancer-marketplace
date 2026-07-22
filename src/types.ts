@@ -104,7 +104,7 @@ export interface EnterpriseTeamMember {
 
 export interface AppNotification {
   id: string;
-  type: 'invitation' | 'message' | 'milestone';
+  type: 'invitation' | 'message' | 'milestone' | 'job_match' | 'file_update';
   title: string;
   message: string;
   timestamp: string;
@@ -116,6 +116,8 @@ export interface AppNotification {
     contractId?: string;
     senderName?: string;
     channelId?: string;
+    fileName?: string;
+    matchScore?: number;
   };
 }
 

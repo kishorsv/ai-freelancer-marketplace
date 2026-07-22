@@ -137,17 +137,50 @@ export default function Dashboards({ role, user, onLogout, onSwitchRole, onUpdat
   const [notifications, _setNotifications] = useState<AppNotification[]>(() => {
     try {
       const saved = localStorage.getItem('ai_marketplace_notifications');
-      if (saved) return JSON.parse(saved);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed)) {
+          const seen = new Set<string>();
+          const clean: AppNotification[] = [];
+          for (const item of parsed) {
+            if (item && item.id && !seen.has(item.id)) {
+              seen.add(item.id);
+              clean.push(item);
+            }
+          }
+          if (clean.length > 0) return clean;
+        }
+      }
     } catch (e) {
       console.error('Error parsing notifications state:', e);
     }
     return [
       {
+        id: 'init-notif-jobmatch',
+        type: 'job_match',
+        title: '🎯 New Job Match: Senior Autonomous Agent Engineer (98% Match)',
+        message: 'A high-priority $18,500 contract matching your PyTorch, LangGraph, and Agentic AI skills was posted by Aperture Labs.',
+        timestamp: new Date(Date.now() - 10 * 60 * 1000).toISOString(),
+        isRead: false,
+        linkTab: 'browse',
+        meta: { jobId: 'job-101', matchScore: 98 }
+      },
+      {
+        id: 'init-notif-fileupload',
+        type: 'file_update',
+        title: '📁 File Update Received: v2.1_quantized_weights.onnx',
+        message: 'Aperture Systems uploaded new deliverable artifact v2.1 (142.5 MB) to Contract #1 repository with SHA256 checksum verification.',
+        timestamp: new Date(Date.now() - 22 * 60 * 1000).toISOString(),
+        isRead: false,
+        linkTab: 'my-jobs',
+        meta: { fileName: 'v2.1_quantized_weights.onnx', contractId: 'c1' }
+      },
+      {
         id: 'init-notif-1',
         type: 'invitation',
         title: '🤖 Project Invitation: LLaMA-3 Agent Swarm',
         message: 'Aperture Systems Corp invited you to apply for "Multi-Agent LangGraph Swarm Orchestration". Est. Budget: $18,500.',
-        timestamp: new Date(Date.now() - 30 * 60 * 1000).toISOString(),
+        timestamp: new Date(Date.now() - 45 * 60 * 1000).toISOString(),
         isRead: false,
         linkTab: 'browse',
         meta: { jobId: 'job-1' }
@@ -182,8 +215,19 @@ export default function Dashboards({ role, user, onLogout, onSwitchRole, onUpdat
 
   const setNotifications: React.Dispatch<React.SetStateAction<AppNotification[]>> = (value) => {
     _setNotifications((prev) => {
-      const next = typeof value === 'function' ? (value as Function)(prev) : value;
+      const rawNext = typeof value === 'function' ? (value as Function)(prev) : value;
       
+      const seenIds = new Set<string>();
+      const next: AppNotification[] = [];
+      if (Array.isArray(rawNext)) {
+        for (const item of rawNext) {
+          if (item && item.id && !seenIds.has(item.id)) {
+            seenIds.add(item.id);
+            next.push(item);
+          }
+        }
+      }
+
       const added = next.filter((n: AppNotification) => !prev.some((p: AppNotification) => p.id === n.id));
       const deleted = prev.filter((p: AppNotification) => !next.some((n: AppNotification) => n.id === p.id));
       const updated = next.filter((n: AppNotification) => {
@@ -192,7 +236,15 @@ export default function Dashboards({ role, user, onLogout, onSwitchRole, onUpdat
       });
 
       if (added.length > 0) {
-        setToasts((tPrev) => [...added, ...tPrev].slice(0, 3));
+        setToasts((tPrev) => {
+          const combined = [...added, ...tPrev];
+          const tSeen = new Set<string>();
+          return combined.filter(t => {
+            if (!t || !t.id || tSeen.has(t.id)) return false;
+            tSeen.add(t.id);
+            return true;
+          }).slice(0, 3);
+        });
       }
 
       if (isFirebaseConnected && db && auth?.currentUser) {
@@ -395,7 +447,7 @@ export default function Dashboards({ role, user, onLogout, onSwitchRole, onUpdat
       const randomType = eventTypes[Math.floor(Math.random() * eventTypes.length)];
       
       let newNotif: AppNotification;
-      const id = `sim-telemetry-${Date.now()}`;
+      const id = `sim-telemetry-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
       const timestamp = new Date().toISOString();
 
       if (randomType === 'invitation') {
@@ -2216,7 +2268,14 @@ export default function Dashboards({ role, user, onLogout, onSwitchRole, onUpdat
         )}
 
         {activeTab === 'dashboard' && (
-          <div className="space-y-6">
+          <motion.div 
+            key="dashboard-view"
+            initial={{ opacity: 0, y: 15 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -10 }}
+            transition={{ duration: 0.35, ease: 'easeOut' }}
+            className="space-y-6"
+          >
             <FreelancerDashboard
               user={user}
               contracts={contracts}
@@ -2305,7 +2364,7 @@ export default function Dashboards({ role, user, onLogout, onSwitchRole, onUpdat
                     <button
                       onClick={() => {
                         const notif: AppNotification = {
-                          id: `manual-invite-${Date.now()}`,
+                          id: `manual-invite-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
                           type: 'invitation',
                           title: '🤖 Neural Swarm Project Invite',
                           message: 'NextFlow AI invited you to bid on "Triton Kernels Execution & Routing Layout". Est. Budget: $22,000.',
@@ -2325,7 +2384,7 @@ export default function Dashboards({ role, user, onLogout, onSwitchRole, onUpdat
                     <button
                       onClick={() => {
                         const notif: AppNotification = {
-                          id: `manual-msg-${Date.now()}`,
+                          id: `manual-msg-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
                           type: 'message',
                           title: '💬 New Message: Marcus Vance',
                           message: '"Our telemetry endpoints are running fully validated. Please issue escrow milestone release."',
@@ -2345,7 +2404,7 @@ export default function Dashboards({ role, user, onLogout, onSwitchRole, onUpdat
                     <button
                       onClick={() => {
                         const notif: AppNotification = {
-                          id: `manual-milestone-${Date.now()}`,
+                          id: `manual-milestone-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
                           type: 'milestone',
                           title: '💸 Escrow Payment Approved',
                           message: 'Milestone 2: "Assemble & Train Decoder Pipeline" ($6,500) has been approved. Funds released to wallet.',
@@ -2389,7 +2448,7 @@ export default function Dashboards({ role, user, onLogout, onSwitchRole, onUpdat
                 </div>
               </div>
             </div>
-          </div>
+          </motion.div>
         )}
 
         {activeTab === 'resume' && (
@@ -2405,7 +2464,7 @@ export default function Dashboards({ role, user, onLogout, onSwitchRole, onUpdat
         )}
 
         {activeTab === 'skills' && (
-          <FreelancerSkills />
+          <FreelancerSkills user={user} onUpdateUser={onUpdateUser} />
         )}
 
         {activeTab === 'experience' && (

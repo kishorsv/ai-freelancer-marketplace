@@ -224,6 +224,102 @@ Return your response exclusively as a valid JSON object matching this structure 
   }
 });
 
+// 4.5 AI Contract Legal & Missing Signature Alert Analyzer (gemini-3.5-flash)
+app.post('/api/analyze-contract-alerts', async (req, res) => {
+  try {
+    const { fileName, fileType, ocrText, scannedDataUrl, contractTitle, digitizedMetadata } = req.body;
+
+    const ai = getAi();
+    
+    const parts: any[] = [];
+    const base64Data = scannedDataUrl || '';
+    if (base64Data && base64Data.includes(';base64,')) {
+      const splitParts = base64Data.split(';base64,');
+      const mimeType = splitParts[0].split(':')[1] || 'image/jpeg';
+      const data = splitParts[1];
+      parts.push({
+        inlineData: {
+          mimeType,
+          data
+        }
+      });
+    }
+
+    const systemPrompt = `You are an expert AI Legal Auditor and Contract Risk Compliance Analyst for freelance contracts, SOWs, and corporate deliverables.
+Analyze the provided document image and/or text transcript for the file "${fileName || 'Scanned Contract Artifact'}" linked to contract "${contractTitle || 'Freelance Service Agreement'}".
+
+Extracted OCR / Document Transcript Context:
+${ocrText || digitizedMetadata?.ocrText || 'No raw OCR text provided, analyze visual image if present or evaluate standard freelance contract risk based on filename and metadata.'}
+
+Document Metadata:
+${JSON.stringify(digitizedMetadata || {})}
+
+Your audit MUST inspect for:
+1. Missing Signatures: Is a client signature, freelancer signature, authorized seal, or execution date line missing?
+2. Missing Critical Legal Clauses:
+   - Intellectual Property & Work Product Assignment (critical for AI models, code, data rights)
+   - Payment Terms & Escrow Disbursement Rules
+   - Non-Disclosure & Confidentiality (NDA)
+   - Scope of Work (SOW) & Deliverable Acceptance Criteria
+   - Limitation of Liability & Indemnification
+   - Governing Law & Dispute Resolution
+3. Risky / Unfavorable Terms: Uncapped liability, perpetual exclusivity without compensation, vague revision requirements.
+
+Return your analysis EXCLUSIVELY as a valid JSON object matching this structure (no markdown wrapping, no extra text):
+{
+  "documentStatus": "CRITICAL_FLAGS",
+  "overallRiskScore": 85,
+  "hasMissingSignatures": true,
+  "missingSignatureDetails": [
+    "Client signature field on line 142 is unexecuted",
+    "Missing date of execution"
+  ],
+  "missingClauses": [
+    "Intellectual Property Transfer & Model Weight Assignment",
+    "Dispute Resolution & Arbitration Clause"
+  ],
+  "alerts": [
+    {
+      "id": "alert-1",
+      "severity": "CRITICAL",
+      "category": "MISSING_SIGNATURE",
+      "title": "Missing Counterparty Ink Signature",
+      "description": "The agreement lacks an executed signature from the client representative. An unexecuted contract leaves milestone payments unprotected in dispute arbitration.",
+      "remediation": "Request counterparty signature via the Escrow Portal before uploading final deliverables."
+    },
+    {
+      "id": "alert-2",
+      "severity": "HIGH",
+      "category": "MISSING_CLAUSE",
+      "title": "Missing IP Assignment Clause",
+      "description": "The document contains no clause assigning model weights or source code ownership, exposing both parties to copyright ambiguity.",
+      "remediation": "Attach Standard IP Rider v2 to the repository file."
+    }
+  ],
+  "verifiedClauses": [
+    "Confidentiality & Non-Disclosure (3 Year Term)",
+    "Payment Milestones ($12,500.00 USD in Escrow)"
+  ],
+  "aiSummary": "Critical compliance flags identified: missing client execution signature and missing IP transfer rider."
+}`;
+
+    parts.push({ text: systemPrompt });
+
+    const response = await ai.models.generateContent({
+      model: 'gemini-3.5-flash',
+      contents: { parts }
+    });
+
+    const text = response.text || '';
+    const cleanJson = extractJsonBlock(text);
+    const parsed = JSON.parse(cleanJson);
+    res.json(parsed);
+  } catch (err: any) {
+    console.error('Error analyzing contract alerts:', err);
+    res.status(500).json({ error: err.message || 'Failed to analyze contract alerts' });
+  }
+});
+
 // Chatbot mock interview simulation helper (gemini-3.5-flash)
 app.post('/api/interview-candidate', async (req, res) => {
   try {

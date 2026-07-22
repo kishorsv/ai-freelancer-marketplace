@@ -3,6 +3,7 @@ import { OnboardingStep, UserRole, UserProfile, Job } from './types';
 import LandingPage from './components/LandingPage';
 import Onboarding from './components/Onboarding';
 import Dashboards from './components/Dashboards';
+import OnlineNetworkMonitor from './components/OnlineNetworkMonitor';
 import { INITIAL_JOBS, getSavedData, saveData } from './mockData';
 import { Sparkles, RefreshCw, Cpu, ShieldAlert, ArrowRight, UserCheck } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
@@ -107,12 +108,9 @@ export default function App() {
           </span>
         </div>
 
-        <div className="hidden md:flex items-center gap-6 text-[10px] font-mono uppercase tracking-widest text-white/60">
-          <span className="flex items-center gap-2 text-neon-green font-bold">
-            <span className="w-2 h-2 rounded-full bg-neon-green animate-pulse"></span>
-            SYS.STATUS // STABLE
-          </span>
-          <span className="opacity-70">
+        <div className="hidden md:flex items-center gap-4 text-[10px] font-mono uppercase tracking-widest text-white/60">
+          <OnlineNetworkMonitor />
+          <span className="opacity-70 hidden lg:inline">
             UTC SYNC: {new Date().toISOString().split('T')[0]}
           </span>
         </div>
