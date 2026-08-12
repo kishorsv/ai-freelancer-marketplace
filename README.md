@@ -6,6 +6,10 @@ An enterprise-grade AI-powered freelance marketplace designed to revolutionize h
 
 This platform combines Artificial Intelligence, modern SaaS architecture, cloud-native infrastructure, and enterprise security to create a seamless experience for project management, talent discovery, secure payments, and intelligent collaboration.
 
+🌐 Live Application
+🔗 Open the Live Project
+
+Experience the deployed application directly through the live demo.
 ---
 
 ## 🌟 About the Project
