@@ -6,10 +6,6 @@ An enterprise-grade AI-powered freelance marketplace designed to revolutionize h
 
 This platform combines Artificial Intelligence, modern SaaS architecture, cloud-native infrastructure, and enterprise security to create a seamless experience for project management, talent discovery, secure payments, and intelligent collaboration.
 
-🌐 Live Application
-🔗 Open the Live Project
-
-Experience the deployed application directly through the live demo.
 ---
 
 ## 🌟 About the Project
@@ -183,6 +179,16 @@ tests/
 ## 🎯 Vision
 
 To create the world's most intelligent freelance ecosystem where artificial intelligence empowers businesses to hire faster, freelancers to grow their careers, and teams to collaborate more efficiently through automation, security, and innovation.
+
+🌐 Deployment
+
+The application is deployed using Netlify.
+
+Production URL
+
+https://statuesque-sunflower-01fb1a.netlify.app/
+
+The deployment provides a publicly accessible production version of the application.
 
 ---
 
