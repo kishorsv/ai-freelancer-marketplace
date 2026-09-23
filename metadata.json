@@ -1,6 +1,6 @@
 {
-  "name": "AI Freelancer Marketplace",
-  "description": "A professional onboarding and job-matching platform connecting specialized AI freelancers with enterprise companies and clients.",
+  "name": "Marlet.ai",
+  "description": "Next-Gen AI Marketplace & Geospatial Earth-Observation Analytics platform connecting specialized AI talent with enterprise projects and live satellite intelligence.",
   "requestFramePermissions": ["camera", "microphone"],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

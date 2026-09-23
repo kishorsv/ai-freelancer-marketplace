@@ -1,0 +1,27 @@
+<svg viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="fav-grad-ring" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stopColor="#00FF94" />
+      <stop offset="50%" stopColor="#00D2FF" />
+      <stop offset="100%" stopColor="#7928CA" />
+    </linearGradient>
+    <linearGradient id="fav-grad-m" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stopColor="#FFFFFF" />
+      <stop offset="60%" stopColor="#00FF94" />
+      <stop offset="100%" stopColor="#00D2FF" />
+    </linearGradient>
+  </defs>
+  <circle cx="50" cy="50" r="48" fill="#0A0F14" stroke="#00FF94" stroke-width="2" />
+  <circle cx="50" cy="50" r="34" stroke="#00D2FF" stroke-width="1.2" stroke-dasharray="3 3" opacity="0.6" />
+  <circle cx="50" cy="50" r="20" stroke="#00FF94" stroke-width="1" opacity="0.4" />
+  <line x1="50" y1="2" x2="50" y2="14" stroke="#00FF94" stroke-width="2.5" stroke-linecap="round" />
+  <line x1="50" y1="86" x2="50" y2="98" stroke="#00FF94" stroke-width="2.5" stroke-linecap="round" />
+  <line x1="2" y1="50" x2="14" y2="50" stroke="#00FF94" stroke-width="2.5" stroke-linecap="round" />
+  <line x1="86" y1="50" x2="98" y2="50" stroke="#00FF94" stroke-width="2.5" stroke-linecap="round" />
+  <ellipse cx="50" cy="50" rx="42" ry="24" fill="none" stroke="#00D2FF" stroke-width="1.5" stroke-dasharray="4 2" transform="rotate(-28 50 50)" opacity="0.8" />
+  <g transform="rotate(-28 50 50)">
+    <circle cx="90" cy="50" r="4" fill="#00FF94" />
+    <line x1="90" y1="43" x2="90" y2="57" stroke="#FFFFFF" stroke-width="1.5" stroke-linecap="round" />
+  </g>
+  <path d="M 34 65 L 34 35 L 50 48 L 66 35 L 66 65 L 59 65 L 59 47 L 50 54 L 41 47 L 41 65 Z" fill="url(#fav-grad-m)" />
+</svg>

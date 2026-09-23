@@ -2,6 +2,7 @@ import { Sparkles, ArrowRight, ShieldCheck, Cpu, Code2, Users, Database, Graduat
 import { motion } from 'motion/react';
 import { Job } from '../types';
 import PremiumButton from './PremiumButton';
+import MarletLogo from './MarletLogo';
 
 interface LandingPageProps {
   onStartOnboarding: (mode: 'login' | 'register') => void;
@@ -25,9 +26,10 @@ export default function LandingPage({ onStartOnboarding, jobs }: LandingPageProp
 
       {/* Main Hero & Select Path */}
       <main className="max-w-7xl mx-auto w-full flex-1 flex flex-col justify-center py-12 md:py-20 z-10">
-        <div className="mb-6">
-          <span className="font-mono text-[10px] md:text-[11px] uppercase tracking-[0.4em] text-neon-green bg-neon-green/10 px-4 py-1.5 border border-neon-green/20 rounded-[9999px]">
-            Identity Verified // Autonomous Selection
+        <div className="mb-6 flex items-center gap-3">
+          <MarletLogo size={28} />
+          <span className="font-mono text-[10px] md:text-[11px] uppercase tracking-[0.35em] text-neon-green bg-neon-green/10 px-4 py-1.5 border border-neon-green/20 rounded-[9999px]">
+            MARLET.AI // AUTONOMOUS AI & GEOSPATIAL INTELLIGENCE
           </span>
         </div>
         
@@ -174,7 +176,7 @@ export default function LandingPage({ onStartOnboarding, jobs }: LandingPageProp
         <div className="flex justify-between items-end mb-10 flex-wrap gap-4">
           <div>
             <span className="text-[10px] font-mono tracking-widest text-neon-green uppercase font-bold">
-              CONGRUENT INTEL NODES LISTING
+              MARLET.AI GEOSPATIAL INTELLIGENCE & NODES
             </span>
             <h2 className="text-3xl font-extrabold uppercase tracking-tight font-display italic text-white mt-1.5">
               Trending Escrows Feed
@@ -253,7 +255,7 @@ export default function LandingPage({ onStartOnboarding, jobs }: LandingPageProp
             <a href="#" className="hover:text-neon-green transition uppercase tracking-wider">Telemetry</a>
           </div>
           <div className="opacity-50 text-right leading-tight uppercase tracking-wider">
-            System Status: Optimized // Ver: 4.12.0-Alpha
+            MARLET.AI Protocol // Status: Live & Optimized // Ver: 4.12.0
           </div>
         </div>
       </footer>

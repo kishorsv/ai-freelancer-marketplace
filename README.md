@@ -1,18 +1,18 @@
-# 🚀 AI Freelancer Marketplace
+# 🛰️ Marlet.ai — Next-Gen AI Marketplace & Geospatial Analytics
 
-### *Building the Future of Freelancing with Artificial Intelligence*
+### *Building the Future of Autonomous AI Work & Real-Time Earth Observation Intelligence*
 
-An enterprise-grade AI-powered freelance marketplace designed to revolutionize how businesses hire professionals and how freelancers discover high-quality opportunities.
+**Marlet.ai** is an enterprise-grade platform uniting high-performance AI engineering talent with live geospatial satellite intelligence (powered by NASA EOSDIS GIBS and NOAA / Copernicus Earth-observation networks).
 
-This platform combines Artificial Intelligence, modern SaaS architecture, cloud-native infrastructure, and enterprise security to create a seamless experience for project management, talent discovery, secure payments, and intelligent collaboration.
+This platform combines Artificial Intelligence, physical radiative transfer prediction models, modern SaaS architecture, and enterprise cryptographic escrows to create a seamless experience for project management, talent discovery, secure payments, and intelligent collaboration.
 
 ---
 
-## 🌟 About the Project
+## 🌟 About Marlet.ai
 
-AI Freelancer Marketplace is a next-generation freelancing platform built with scalability, performance, and intelligent automation at its core.
+Marlet.ai is a next-generation platform built with scalability, performance, and intelligent automation at its core.
 
-Unlike traditional freelance platforms, this project integrates AI throughout the entire hiring lifecycle—from project creation and freelancer matching to proposal generation, collaboration, payment processing, and project delivery.
+Unlike traditional platforms, Marlet.ai integrates AI throughout the entire lifecycle—from project creation and freelancer matching to real-time satellite environmental analytics, proposal generation, collaboration, and escrow release.
 
 The goal is to reduce hiring time, improve project success rates, and provide a premium user experience for both clients and freelancers.
 

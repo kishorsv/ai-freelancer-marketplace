@@ -8,6 +8,7 @@ import { INITIAL_JOBS, getSavedData, saveData } from './mockData';
 import { Sparkles, RefreshCw, Cpu, ShieldAlert, ArrowRight, UserCheck, Satellite } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import PremiumButton from './components/PremiumButton';
+import MarletLogo from './components/MarletLogo';
 
 export default function App() {
   // --- Persistent User Profile ---
@@ -105,15 +106,13 @@ export default function App() {
       {/* Premium Sticky Navigation Navbar with Glassmorphism */}
       <header className="sticky top-4 mx-4 md:mx-8 my-4 z-40 bg-black/60 backdrop-blur-xl border border-white/10 px-6 py-3 flex justify-between items-center rounded-[18px] shadow-[0_10px_30px_rgba(0,0,0,0.5)] transition-all duration-300">
         <div className="flex items-center gap-3">
-          <div className="w-8 h-8 rounded-full bg-gradient-to-tr from-neon-green to-purple-600 flex items-center justify-center glow-green transition-transform duration-300 hover:scale-110">
-            <Cpu className="w-4 h-4 text-white" />
-          </div>
+          <MarletLogo size={36} />
           <span className="flex flex-col select-none">
-            <span className="font-display font-extrabold text-xs tracking-widest text-white uppercase italic">
-              CONGRUENT AI
+            <span className="font-display font-extrabold text-sm tracking-[0.16em] text-white uppercase italic">
+              MARLET<span className="text-neon-green">.AI</span>
             </span>
-            <span className="text-[7.5px] font-mono text-neon-green uppercase tracking-widest leading-none">
-              DECIDERE SECURE PROTOCOL
+            <span className="text-[7.5px] font-mono text-neon-green/90 uppercase tracking-[0.22em] leading-none">
+              GEOSPATIAL & AI PROTOCOL
             </span>
           </span>
         </div>
