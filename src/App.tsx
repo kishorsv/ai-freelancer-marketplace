@@ -5,7 +5,7 @@ import Onboarding from './components/Onboarding';
 import Dashboards from './components/Dashboards';
 import OnlineNetworkMonitor from './components/OnlineNetworkMonitor';
 import { INITIAL_JOBS, getSavedData, saveData } from './mockData';
-import { Sparkles, RefreshCw, Cpu, ShieldAlert, ArrowRight, UserCheck } from 'lucide-react';
+import { Sparkles, RefreshCw, Cpu, ShieldAlert, ArrowRight, UserCheck, Satellite } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import PremiumButton from './components/PremiumButton';
 
@@ -29,6 +29,16 @@ export default function App() {
 
   // --- Dynamic Jobs feed to sync across screens ---
   const [jobs, setJobs] = useState<Job[]>(() => getSavedData<Job[]>('jobs', INITIAL_JOBS));
+  const [satelliteStatus, setSatelliteStatus] = useState<'CONNECTED' | 'OFFLINE'>('CONNECTED');
+
+  useEffect(() => {
+    fetch('/api/satellite/health')
+      .then((r) => r.json())
+      .then((d) => {
+        setSatelliteStatus(d.provider === 'connected' ? 'CONNECTED' : 'OFFLINE');
+      })
+      .catch(() => setSatelliteStatus('OFFLINE'));
+  }, []);
 
   // Sync state changes back to localStorage
   useEffect(() => {
@@ -108,7 +118,11 @@ export default function App() {
           </span>
         </div>
 
-        <div className="hidden md:flex items-center gap-4 text-[10px] font-mono uppercase tracking-widest text-white/60">
+        <div className="hidden md:flex items-center gap-3 text-[10px] font-mono uppercase tracking-widest text-white/60">
+          <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-[10px] bg-cyan-500/10 border border-cyan-500/30 text-cyan-300 text-[9px] font-mono font-bold">
+            <Satellite className="w-3 h-3 text-cyan-400" />
+            <span>SATELLITE: {satelliteStatus}</span>
+          </div>
           <OnlineNetworkMonitor />
           <span className="opacity-70 hidden lg:inline">
             UTC SYNC: {new Date().toISOString().split('T')[0]}

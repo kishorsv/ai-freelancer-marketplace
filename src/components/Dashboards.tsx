@@ -46,6 +46,7 @@ import { FreelancerCalendar } from './FreelancerCalendar';
 import { FreelancerRecommendations } from './FreelancerRecommendations';
 import { FreelancerSettings } from './FreelancerSettings';
 import ContextualChatSidebar from './ContextualChatSidebar';
+import SatelliteIntelligence from './SatelliteIntelligence';
 import {
   Job,
   Application,
@@ -114,7 +115,8 @@ import {
   Play,
   Pause,
   ExternalLink,
-  Zap
+  Zap,
+  Satellite
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 
@@ -438,103 +440,36 @@ export default function Dashboards({ role, user, onLogout, onSwitchRole, onUpdat
     };
   }, [user, role]);
 
-  // --- BACKGROUND SIMULATOR FOR REAL-TIME TELEMETRY DISPATCHES ---
+  // --- REAL-TIME EVENT SUBSCRIBER (WebSockets & Verified Telemetry) ---
   useEffect(() => {
-    if (!isSimEnabled) return;
+    const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+    const socket = new WebSocket(`${protocol}//${window.location.host}`);
 
-    const intervalId = setInterval(() => {
-      const eventTypes = ['invitation', 'message', 'milestone'];
-      const randomType = eventTypes[Math.floor(Math.random() * eventTypes.length)];
-      
-      let newNotif: AppNotification;
-      const id = `sim-telemetry-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
-      const timestamp = new Date().toISOString();
-
-      if (randomType === 'invitation') {
-        const randomInvites = [
-          {
-            title: '🤖 Project Invitation: LLM Swarm Router',
-            message: 'Autonomous Systems Corp invited you to apply for "Agentic Router Configuration". Est. Budget: $15,000.',
-            linkTab: 'browse',
-            meta: { jobId: 'job-1' }
-          },
-          {
-            title: '🧬 Invitation: Hybrid Retriever (RAG)',
-            message: 'BioSynthetix Labs invited you to bid on "Custom Vector Embeddings Chunking". Rate: $110/hr.',
-            linkTab: 'browse',
-            meta: { jobId: 'job-2' }
-          }
-        ];
-        const pick = randomInvites[Math.floor(Math.random() * randomInvites.length)];
-        newNotif = {
-          id,
-          type: 'invitation',
-          title: pick.title,
-          message: pick.message,
-          timestamp,
-          isRead: false,
-          linkTab: pick.linkTab,
-          meta: pick.meta
-        };
-      } else if (randomType === 'message') {
-        const randomMessages = [
-          {
-            sender: 'Sarah Jenkins (NextFlow)',
-            message: '"Specialist, our testing pipeline has passed validation checks. Let\'s schedule final release call."',
-            linkTab: 'workspace-chat',
-            meta: { channelId: 'room-job-1' }
-          },
-          {
-            sender: 'Alex Chen (LexisAI)',
-            message: '"The model checkpoint load looks highly performant. Can you push the weights tonight?"',
-            linkTab: 'workspace-chat',
-            meta: { channelId: 'room-job-1' }
-          }
-        ];
-        const pick = randomMessages[Math.floor(Math.random() * randomMessages.length)];
-        newNotif = {
-          id,
-          type: 'message',
-          title: `💬 New Message: ${pick.sender}`,
-          message: pick.message,
-          timestamp,
-          isRead: false,
-          linkTab: pick.linkTab,
-          meta: pick.meta
-        };
-      } else {
-        const randomMilestones = [
-          {
-            title: '💸 Escrow Milestone Approved ($5,500)',
-            message: 'Milestone 2: "Assemble & Train Decoder Pipeline" has been approved. Funds released to your wallet!',
-            linkTab: 'escrow-payouts',
-            meta: { contractId: 'contract-1' }
-          },
-          {
-            title: '🎯 Proposal Shortlisted',
-            message: 'Your bid proposal for "Kubernetes MLOps Setup" was elevated to "Shortlisted" by AlphaCorp.',
-            linkTab: 'my-applications',
-            meta: {}
-          }
-        ];
-        const pick = randomMilestones[Math.floor(Math.random() * randomMilestones.length)];
-        newNotif = {
-          id,
-          type: 'milestone',
-          title: pick.title,
-          message: pick.message,
-          timestamp,
-          isRead: false,
-          linkTab: pick.linkTab,
-          meta: pick.meta
-        };
+    socket.onmessage = (event) => {
+      try {
+        const data = JSON.parse(event.data);
+        if (data.type === 'satellite_observation_updated' && data.payload?.observation) {
+          const obs = data.payload.observation;
+          const satNotif: AppNotification = {
+            id: `sat-event-${Date.now()}`,
+            type: 'job_match',
+            title: `🛰️ Satellite Pass Update: ${obs.productName}`,
+            message: `Verified observation retrieved for ${obs.latitude.toFixed(2)}°N, ${obs.longitude.toFixed(2)}°E. Solar GHI: ${obs.metrics.solarIrradianceGhi} W/m², Cloud Cover: ${obs.metrics.cloudCoverTotalPct}%.`,
+            timestamp: new Date().toISOString(),
+            isRead: false,
+            linkTab: 'satellite-intelligence'
+          };
+          setNotifications((prev) => [satNotif, ...prev.slice(0, 20)]);
+        }
+      } catch (err) {
+        // Ignored
       }
+    };
 
-      setNotifications((prev) => [newNotif, ...prev]);
-    }, simInterval);
-
-    return () => clearInterval(intervalId);
-  }, [isSimEnabled, simInterval]);
+    return () => {
+      socket.close();
+    };
+  }, []);
 
   // --- Sync storage changes ---
   useEffect(() => { saveData('jobs', jobs); }, [jobs]);
@@ -1316,6 +1251,18 @@ export default function Dashboards({ role, user, onLogout, onSwitchRole, onUpdat
                   <ShieldCheck className="w-3.5 h-3.5" />
                   KYC Verification
                 </button>
+                <button
+                  onClick={() => setActiveTab('satellite-intelligence')}
+                  className={`px-3 py-1.5 rounded-[8px] text-[9px] font-bold font-mono tracking-widest uppercase flex items-center gap-2 transition ${
+                    activeTab === 'satellite-intelligence' ? 'text-cyan-400 font-black' : 'text-white/30 hover:text-white'
+                  }`}
+                >
+                  <Satellite className="w-3.5 h-3.5 text-cyan-400" />
+                  Satellite & Earth Obs
+                  <span className="ml-auto bg-cyan-500/20 text-cyan-300 font-mono text-[8px] px-1.5 py-0.5 rounded">
+                    LIVE
+                  </span>
+                </button>
               </>
             )}
 
@@ -1410,6 +1357,18 @@ export default function Dashboards({ role, user, onLogout, onSwitchRole, onUpdat
                   <FileText className="w-4 h-4 text-neon-green" />
                   Billing History
                 </button>
+                <button
+                  onClick={() => setActiveTab('satellite-intelligence')}
+                  className={`px-3 py-2.5 rounded-none text-[10px] font-bold font-mono tracking-widest uppercase flex items-center gap-2.5 transition ${
+                    activeTab === 'satellite-intelligence' ? 'bg-cyan-500/10 text-cyan-400 border-l-2 border-cyan-400 font-black' : 'text-white/40 hover:bg-white/[0.01] hover:text-white'
+                  }`}
+                >
+                  <Satellite className="w-4 h-4 text-cyan-400" />
+                  Satellite & Earth Obs
+                  <span className="ml-auto bg-cyan-500/20 text-cyan-300 font-mono text-[8px] px-1.5 py-0.5 rounded">
+                    LIVE
+                  </span>
+                </button>
               </>
             )}
 
@@ -1497,6 +1456,18 @@ export default function Dashboards({ role, user, onLogout, onSwitchRole, onUpdat
                 >
                   <FileText className="w-4 h-4 text-neon-green" />
                   Billing History
+                </button>
+                <button
+                  onClick={() => setActiveTab('satellite-intelligence')}
+                  className={`px-3 py-2.5 rounded-none text-[10px] font-bold font-mono tracking-widest uppercase flex items-center gap-2.5 transition ${
+                    activeTab === 'satellite-intelligence' ? 'bg-cyan-500/10 text-cyan-400 border-l-2 border-cyan-400 font-black' : 'text-white/40 hover:bg-white/[0.01] hover:text-white'
+                  }`}
+                >
+                  <Satellite className="w-4 h-4 text-cyan-400" />
+                  Satellite & Earth Obs
+                  <span className="ml-auto bg-cyan-500/20 text-cyan-300 font-mono text-[8px] px-1.5 py-0.5 rounded">
+                    LIVE
+                  </span>
                 </button>
               </>
             )}
@@ -1658,7 +1629,17 @@ export default function Dashboards({ role, user, onLogout, onSwitchRole, onUpdat
 
         {/* Scrollable inner container */}
         <div className="flex-1 p-6 md:p-8 max-w-5xl mx-auto w-full">
-          {/* --- FREELANCER TABS --- */}
+        {/* Tab: Satellite & Earth Observation */}
+        {activeTab === 'satellite-intelligence' && (
+          <motion.div
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0 }}
+            className="w-full"
+          >
+            <SatelliteIntelligence />
+          </motion.div>
+        )}
 
         {/* Tab 1: Browse Jobs */}
         {activeTab === 'browse' && (
