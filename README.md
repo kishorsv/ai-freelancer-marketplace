@@ -182,11 +182,9 @@ To create the world's most intelligent freelance ecosystem where artificial inte
 
 🌐 Deployment
 
-The application is deployed using Netlify.
+## 🚀 Live Demo
 
-Production URL
-
-ai-freelancer-marketplace-xkla.vercel.app
+[🌐 Open AI Freelancer Marketplace](https://ai-freelancer-marketplace-xkla.vercel.app)
 
 The deployment provides a publicly accessible production version of the application.
 
