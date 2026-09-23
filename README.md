@@ -186,7 +186,7 @@ The application is deployed using Netlify.
 
 Production URL
 
-https://statuesque-sunflower-01fb1a.netlify.app/
+ai-freelancer-marketplace-xkla.vercel.app
 
 The deployment provides a publicly accessible production version of the application.
 
