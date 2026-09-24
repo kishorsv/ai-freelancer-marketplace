@@ -47,6 +47,7 @@ import { FreelancerRecommendations } from './FreelancerRecommendations';
 import { FreelancerSettings } from './FreelancerSettings';
 import ContextualChatSidebar from './ContextualChatSidebar';
 import SatelliteIntelligence from './SatelliteIntelligence';
+import GlassCardTimer, { TimerDuration } from './GlassCardTimer';
 import {
   Job,
   Application,
@@ -358,24 +359,82 @@ export default function Dashboards({ role, user, onLogout, onSwitchRole, onUpdat
     }
   };
 
-  // --- Real-time Alerts Simulator State ---
-  const [isSimEnabled, setIsSimEnabled] = useState<boolean>(() => {
-    const saved = localStorage.getItem('realtime_telemetry_sim_enabled');
-    return saved ? saved === 'true' : true; // Enabled by default for rich telemetry testing!
-  });
-  const [simInterval, setSimInterval] = useState<number>(() => {
-    const saved = localStorage.getItem('realtime_telemetry_sim_interval');
-    return saved ? Number(saved) : 25000; // 25s default
-  });
+  // --- Continuous Telemetry Stream Handlers ---
+  const handleStreamCycleComplete = (durationSeconds: TimerDuration) => {
+    // Fired on each continuous cycle completion (10s, 15s, or 20s)
+    // Note: NEVER turns off the feature; keeps running continuously.
+    const streamEvents = [
+      {
+        type: 'job_match',
+        title: '🛰️ Orbital Telemetry Pass: Atmospheric Sync',
+        message: `Verified telemetry packet received. Atmospheric equilibrium nominal. Next window in ${durationSeconds}s.`,
+        linkTab: 'satellite-intelligence'
+      },
+      {
+        type: 'invitation',
+        title: '🤖 Neural Swarm Dispatch: Model Weight Validation',
+        message: `Automated test runner verified model layer check in ${durationSeconds}s telemetry cycle.`,
+        linkTab: 'browse'
+      },
+      {
+        type: 'milestone',
+        title: '💸 Escrow Telemetry Sync: Verification Verified',
+        message: 'Cryptographic ledger re-anchored. Milestone escrow release status verified.',
+        linkTab: 'escrow-payouts'
+      }
+    ];
+    const pick = streamEvents[Math.floor(Math.random() * streamEvents.length)];
+    const notif: AppNotification = {
+      id: `stream-event-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`,
+      type: pick.type as any,
+      title: pick.title,
+      message: pick.message,
+      timestamp: new Date().toISOString(),
+      isRead: false,
+      linkTab: pick.linkTab as any
+    };
+    setNotifications((prev) => [notif, ...prev.slice(0, 19)]);
+  };
 
-  // Track simulation settings changes in local storage
-  useEffect(() => {
-    localStorage.setItem('realtime_telemetry_sim_enabled', String(isSimEnabled));
-  }, [isSimEnabled]);
-
-  useEffect(() => {
-    localStorage.setItem('realtime_telemetry_sim_interval', String(simInterval));
-  }, [simInterval]);
+  const handleManualDispatch = (type: 'invitation' | 'message' | 'milestone') => {
+    if (type === 'invitation') {
+      const notif: AppNotification = {
+        id: `manual-invite-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`,
+        type: 'invitation',
+        title: '🤖 Neural Swarm Project Invite',
+        message: 'NextFlow AI invited you to bid on "Triton Kernels Execution & Routing Layout". Est. Budget: $22,000.',
+        timestamp: new Date().toISOString(),
+        isRead: false,
+        linkTab: 'browse',
+        meta: { jobId: 'job-1' }
+      };
+      setNotifications((prev) => [notif, ...prev]);
+    } else if (type === 'message') {
+      const notif: AppNotification = {
+        id: `manual-msg-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`,
+        type: 'message',
+        title: '💬 New Message: Marcus Vance',
+        message: '"Our telemetry endpoints are running fully validated. Please issue escrow milestone release."',
+        timestamp: new Date().toISOString(),
+        isRead: false,
+        linkTab: 'workspace-chat',
+        meta: { channelId: 'room-job-1' }
+      };
+      setNotifications((prev) => [notif, ...prev]);
+    } else {
+      const notif: AppNotification = {
+        id: `manual-milestone-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`,
+        type: 'milestone',
+        title: '💸 Escrow Payment Approved',
+        message: 'Milestone 2: "Assemble & Train Decoder Pipeline" ($6,500) has been approved. Funds released to wallet.',
+        timestamp: new Date().toISOString(),
+        isRead: false,
+        linkTab: 'escrow-payouts',
+        meta: {}
+      };
+      setNotifications((prev) => [notif, ...prev]);
+    }
+  };
 
   // --- Sync Profile and Notifications to Firestore (if connected) ---
   useEffect(() => {
@@ -2265,170 +2324,14 @@ export default function Dashboards({ role, user, onLogout, onSwitchRole, onUpdat
               onToggleAiChat={() => setIsAiChatSidebarOpen(true)}
             />
 
-            {/* Premium Cyber Telemetry / Real-time Notification Controller */}
-            <div className="bg-black/95 border-2 border-white/10 hover:border-neon-green/30 p-6 md:p-8 rounded-[24px] transition-all duration-300 relative overflow-hidden" id="telemetry-sim-panel">
-              {/* Corner Cyber-Brackets Deco */}
-              <div className="absolute top-0 left-0 w-3 h-3 border-t-2 border-l-2 border-white/20"></div>
-              <div className="absolute top-0 right-0 w-3 h-3 border-t-2 border-r-2 border-white/20"></div>
-              <div className="absolute bottom-0 left-0 w-3 h-3 border-b-2 border-l-2 border-white/20"></div>
-              <div className="absolute bottom-0 right-0 w-3 h-3 border-b-2 border-r-2 border-white/20"></div>
-
-              <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6 pb-4 border-b border-white/10">
-                <div>
-                  <span className="text-[9px] font-mono font-bold tracking-widest text-neon-green bg-neon-green/10 border border-neon-green/30 px-3 py-1 rounded-full uppercase inline-flex items-center gap-1.5">
-                    <span className={`w-1.5 h-1.5 rounded-full ${isSimEnabled ? 'bg-neon-green animate-ping' : 'bg-white/40'}`}></span>
-                    Telemetry Stream Status // {isSimEnabled ? 'ACTIVE_DISPATCH' : 'SUSPENDED'}
-                  </span>
-                  <h3 className="text-sm font-black text-white uppercase tracking-tight mt-3 flex items-center gap-2">
-                    <Zap className="w-4 h-4 text-neon-green animate-pulse" /> REAL-TIME NOTIFICATION SIMULATION ENGINE
-                  </h3>
-                  <p className="text-[10px] text-white/50 font-mono mt-1">
-                    Evaluates the system's real-time responsive notification chimes, alert logs, and on-screen slide-in toasts.
-                  </p>
-                </div>
-
-                <div className="flex items-center gap-3 shrink-0">
-                  <button
-                    onClick={() => setIsSimEnabled(!isSimEnabled)}
-                    className={`py-2 px-4 rounded-[14px] text-[10px] font-mono font-bold uppercase tracking-wider transition-all duration-300 flex items-center gap-1.5 cursor-pointer border ${
-                      isSimEnabled 
-                        ? 'bg-rose-950/20 hover:bg-rose-900/40 text-rose-400 border-rose-500/30' 
-                        : 'bg-neon-green hover:bg-emerald-400 text-black border-neon-green hover:glow-green'
-                    }`}
-                  >
-                    {isSimEnabled ? (
-                      <>
-                        <Pause className="w-3.5 h-3.5" /> STOP STREAM
-                      </>
-                    ) : (
-                      <>
-                        <Play className="w-3.5 h-3.5" /> START STREAM
-                      </>
-                    )}
-                  </button>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                {/* Column 1: Speed Interval Selection */}
-                <div className="space-y-3">
-                  <span className="block text-[9px] font-mono tracking-widest text-white/40 uppercase font-black">
-                    ⏱️ STREAM DISPATCH INTERVAL
-                  </span>
-                  <div className="flex flex-col gap-1.5">
-                    {[
-                      { label: 'FAST (10s)', value: 10000 },
-                      { label: 'MEDIUM (25s)', value: 25000 },
-                      { label: 'REALISTIC (60s)', value: 60000 }
-                    ].map((opt) => (
-                      <button
-                        key={opt.value}
-                        onClick={() => setSimInterval(opt.value)}
-                        className={`w-full py-2 px-3 rounded-none text-[9px] font-mono font-bold uppercase tracking-wider text-left border transition-all duration-200 ${
-                          simInterval === opt.value
-                            ? 'bg-neon-green/10 border-neon-green text-neon-green font-black'
-                            : 'bg-white/[0.02] border-white/10 hover:border-white/30 text-white/60 hover:text-white'
-                        }`}
-                      >
-                        {opt.label} {simInterval === opt.value && '✔'}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                {/* Column 2: Immediate Manual Dispatches */}
-                <div className="space-y-3">
-                  <span className="block text-[9px] font-mono tracking-widest text-white/40 uppercase font-black">
-                    ⚡ IMMEDIATE FORCE DISPATCH
-                  </span>
-                  <div className="grid grid-cols-1 gap-2">
-                    <button
-                      onClick={() => {
-                        const notif: AppNotification = {
-                          id: `manual-invite-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
-                          type: 'invitation',
-                          title: '🤖 Neural Swarm Project Invite',
-                          message: 'NextFlow AI invited you to bid on "Triton Kernels Execution & Routing Layout". Est. Budget: $22,000.',
-                          timestamp: new Date().toISOString(),
-                          isRead: false,
-                          linkTab: 'browse',
-                          meta: { jobId: 'job-1' }
-                        };
-                        setNotifications((prev) => [notif, ...prev]);
-                      }}
-                      className="py-2 px-3 bg-white/[0.03] hover:bg-neon-green hover:text-black text-white/80 border border-white/10 hover:border-neon-green transition text-left font-mono text-[9px] font-bold uppercase tracking-wider flex justify-between items-center"
-                    >
-                      <span>+ Project Invitation</span>
-                      <Briefcase className="w-3.5 h-3.5" />
-                    </button>
-
-                    <button
-                      onClick={() => {
-                        const notif: AppNotification = {
-                          id: `manual-msg-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
-                          type: 'message',
-                          title: '💬 New Message: Marcus Vance',
-                          message: '"Our telemetry endpoints are running fully validated. Please issue escrow milestone release."',
-                          timestamp: new Date().toISOString(),
-                          isRead: false,
-                          linkTab: 'workspace-chat',
-                          meta: { channelId: 'room-job-1' }
-                        };
-                        setNotifications((prev) => [notif, ...prev]);
-                      }}
-                      className="py-2 px-3 bg-white/[0.03] hover:bg-neon-green hover:text-black text-white/80 border border-white/10 hover:border-neon-green transition text-left font-mono text-[9px] font-bold uppercase tracking-wider flex justify-between items-center"
-                    >
-                      <span>+ Chat Message</span>
-                      <MessageSquare className="w-3.5 h-3.5" />
-                    </button>
-
-                    <button
-                      onClick={() => {
-                        const notif: AppNotification = {
-                          id: `manual-milestone-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
-                          type: 'milestone',
-                          title: '💸 Escrow Payment Approved',
-                          message: 'Milestone 2: "Assemble & Train Decoder Pipeline" ($6,500) has been approved. Funds released to wallet.',
-                          timestamp: new Date().toISOString(),
-                          isRead: false,
-                          linkTab: 'escrow-payouts',
-                          meta: {}
-                        };
-                        setNotifications((prev) => [notif, ...prev]);
-                      }}
-                      className="py-2 px-3 bg-white/[0.03] hover:bg-neon-green hover:text-black text-white/80 border border-white/10 hover:border-neon-green transition text-left font-mono text-[9px] font-bold uppercase tracking-wider flex justify-between items-center"
-                    >
-                      <span>+ Milestone Approval</span>
-                      <Layers className="w-3.5 h-3.5" />
-                    </button>
-                  </div>
-                </div>
-
-                {/* Column 3: Live Telemetry Audit logs */}
-                <div className="space-y-3">
-                  <span className="block text-[9px] font-mono tracking-widest text-white/40 uppercase font-black">
-                    📊 LIVE TELEMETRY AUDIT LEDGER
-                  </span>
-                  <div className="h-[96px] overflow-y-auto bg-[#030303] border border-white/10 p-3 font-mono text-[8.5px] text-white/50 space-y-2">
-                    {notifications.slice(0, 5).map((n) => (
-                      <div key={n.id} className="flex justify-between items-start gap-1 border-b border-white/5 pb-1">
-                        <span className="truncate pr-1">
-                          <strong className="text-neon-green">[{n.type.toUpperCase()}]</strong> {n.title}
-                        </span>
-                        <span className="shrink-0 text-white/30 text-[7px]">
-                          {new Date(n.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })}
-                        </span>
-                      </div>
-                    ))}
-                    {notifications.length === 0 && (
-                      <div className="text-center text-white/20 py-6 uppercase text-[8px] tracking-wider">
-                        No telemetry logs recorded.
-                      </div>
-                    )}
-                  </div>
-                </div>
-              </div>
-            </div>
+            {/* Target Glass Card Timer / Option Feature */}
+            <GlassCardTimer
+              systemStatus="SYSTEM / TELEMETRY STATUS"
+              featureName="REAL-TIME TELEMETRY STREAM"
+              onCycleComplete={handleStreamCycleComplete}
+              onManualDispatch={handleManualDispatch}
+              recentLogs={notifications.slice(0, 5)}
+            />
           </motion.div>
         )}
 
