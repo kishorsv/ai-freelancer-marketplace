@@ -8,6 +8,8 @@ import { initDatabase, getDatabaseHealth, query } from './server/db';
 import { SatelliteService } from './server/services/satellite/satellite.service';
 import { validateCoordinates, validateDateString } from './server/services/satellite/satellite.validation';
 import { EarthPredictionEngine } from './server/services/satellite/prediction.engine';
+import { authRouter } from './server/services/auth/auth.router';
+import { AuthStore } from './server/services/auth/auth.store';
 
 dotenv.config();
 
@@ -45,6 +47,10 @@ function extractJsonBlock(text: string): string {
   }
   return text;
 }
+
+// AUTHENTICATION & PROFILE API ROUTES
+app.use('/api/auth', authRouter);
+app.use('/api', authRouter);
 
 // API Routes - System Health
 app.get('/api/health', (req, res) => {
@@ -1277,6 +1283,7 @@ app.get('/api/chat/active-rooms', (req, res) => {
 async function startServer() {
   try {
     await initDatabase();
+    await AuthStore.initDb();
     SatelliteService.startBackgroundIngestion();
     SatelliteService.onEvent((event, payload) => {
       broadcastToAll({
