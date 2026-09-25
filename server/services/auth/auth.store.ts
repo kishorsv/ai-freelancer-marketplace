@@ -466,6 +466,7 @@ export class AuthStore {
     email: string;
     fullName: string;
     avatarUrl?: string;
+    role?: 'freelancer' | 'client' | 'company' | 'admin' | null;
   }): Promise<{ user: UserRecord; profile: ProfileRecord; session: SessionRecord; isNewUser: boolean }> {
     const normalizedEmail = data.email.toLowerCase().trim();
 
@@ -518,6 +519,7 @@ export class AuthStore {
         username,
         email: normalizedEmail,
         authProvider: 'google',
+        role: data.role || 'freelancer',
         googleId: data.googleId,
         avatarUrl: data.avatarUrl,
         isVerified: true

@@ -374,64 +374,6 @@ export default function App() {
           )}
         </AnimatePresence>
       </div>
-
-      {/* --- PROTECTED FLOATING SANDBOX TESTER CONTROL PANEL --- */}
-      <div className="fixed bottom-6 right-6 z-50">
-        <div className="p-5 glass-premium rounded-[24px] shadow-[0_20px_50px_rgba(0,0,0,0.8)] border border-white/10 hover:border-neon-green/40 max-w-[280px] font-mono text-[10px] space-y-4 transition-all duration-300 hover:translate-y-[-4px]">
-          <div className="flex items-center justify-between border-b border-white/10 pb-3">
-            <span className="font-display font-extrabold text-neon-green flex items-center gap-2 uppercase tracking-widest text-[9px] italic">
-              <Cpu className="w-4 h-4 text-neon-green animate-pulse" /> SANDBOX ASSIST
-            </span>
-            {authUser ? (
-              <span className="text-[8px] font-mono px-2 py-0.5 rounded-full bg-neon-green/10 text-neon-green border border-neon-green/30 uppercase font-bold">
-                AUTHENTICATED
-              </span>
-            ) : (
-              <span className="text-[8px] font-mono px-2 py-0.5 rounded-full bg-purple-950 text-purple-300 border border-purple-500/40 uppercase font-bold">
-                AUTH GATED
-              </span>
-            )}
-          </div>
-
-          <p className="text-white/50 leading-relaxed text-[8.5px] uppercase tracking-wide">
-            {authUser
-              ? 'Select verified workspace cap to evaluate real-time escrows and neural feeds.'
-              : 'Authentication required. Click any cap to authenticate and launch secure sandbox.'}
-          </p>
-
-          <div className="space-y-2 pt-1">
-            <button
-              onClick={() => handleProtectedSandboxTrigger('freelancer')}
-              className="w-full py-2.5 px-3 bg-white/[0.03] hover:bg-neon-green hover:text-black text-white rounded-[16px] border border-white/10 hover:border-neon-green transition-all duration-300 flex items-center justify-between text-left font-display font-semibold hover:scale-[1.03] active:scale-95 hover:glow-green"
-              title="Launch Freelancer Sandbox Workspace"
-            >
-              <span className="uppercase tracking-wider text-[9px]">💻 FREELANCER CAP</span>
-              <ArrowRight className="w-3.5 h-3.5" />
-            </button>
-            <button
-              onClick={() => handleProtectedSandboxTrigger('client')}
-              className="w-full py-2.5 px-3 bg-white/[0.03] hover:bg-neon-green hover:text-black text-white rounded-[16px] border border-white/10 hover:border-neon-green transition-all duration-300 flex items-center justify-between text-left font-display font-semibold hover:scale-[1.03] active:scale-95 hover:glow-green"
-              title="Launch Solo Client Sandbox Workspace"
-            >
-              <span className="uppercase tracking-wider text-[9px]">👤 CLIENT CAP</span>
-              <ArrowRight className="w-3.5 h-3.5" />
-            </button>
-            <button
-              onClick={() => handleProtectedSandboxTrigger('company')}
-              className="w-full py-2.5 px-3 bg-white/[0.03] hover:bg-neon-green hover:text-black text-white rounded-[16px] border border-white/10 hover:border-neon-green transition-all duration-300 flex items-center justify-between text-left font-display font-semibold hover:scale-[1.03] active:scale-95 hover:glow-green"
-              title="Launch Enterprise Sandbox Workspace"
-            >
-              <span className="uppercase tracking-wider text-[9px]">🏢 ENTERPRISE CAP</span>
-              <ArrowRight className="w-3.5 h-3.5" />
-            </button>
-          </div>
-
-          <div className="flex items-center justify-between text-[8px] text-white/40 border-t border-white/10 pt-2.5 uppercase tracking-widest font-bold">
-            <span>ROUTE: {step}</span>
-            <span>USER: {authUser ? authUser.username : 'GUEST'}</span>
-          </div>
-        </div>
-      </div>
     </div>
   );
 }
